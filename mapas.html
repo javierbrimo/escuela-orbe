@@ -1,0 +1,61 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="stylesheet" href="estilos.css"><title>Escuela Orbe · Área del curso</title>
+<style>
+.area{padding:40px 0 64px}
+.area h1{font-size:34px}
+.area .intro{color:var(--soft);max-width:640px;margin-bottom:24px}
+.clave{display:flex;gap:10px;flex-wrap:wrap;max-width:460px}
+.clave input{flex:1;min-width:200px;padding:14px 16px;border:1.5px solid var(--line);border-radius:10px;font-size:16px}
+.clave input:focus{outline:none;border-color:var(--brand)}
+.msg{margin-top:12px;font-size:14px;min-height:20px}
+.msg.mal{color:#b42318}
+.mapa{border-top:1px solid var(--line);padding:32px 0}
+.mapa h2{font-size:24px;margin-bottom:4px}
+.mapa .que{color:var(--soft);margin-bottom:16px}
+.mapa .cols{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:32px;align-items:start}
+.mapa img{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;display:block}
+.preg{background:var(--brand2);border-radius:12px;padding:20px 22px;position:sticky;top:16px}
+.preg b{display:block;color:var(--brand);margin-bottom:8px}
+.preg ol{padding-left:20px}.preg li{margin-bottom:8px}
+.cierre{background:var(--brand2);border-radius:12px;padding:20px 22px;margin-top:8px}
+@media(max-width:760px){.mapa .cols{grid-template-columns:1fr}.preg{position:static}}
+</style></head><body>
+<div class="aviso">Web de práctica de un curso. La Escuela Orbe no existe y aquí no se recoge ningún dato. · <a href="mapas.html">Área del curso</a></div><nav><div class="wrap"><a class="logo" href="index.html">ORBE<small>Escuela de Negocios</small></a><input type="checkbox" id="m" class="mtoggle" aria-label="Abrir el menú"><label for="m" class="burger">☰</label><div class="menu"><a href="index.html#programa">Programa</a><a href="index.html#profesores">Profesores</a><a href="index.html#alumnos">Antiguos alumnos</a><a href="index.html#faq">Preguntas</a></div></div></nav>
+<div class="wrap area">
+<div class="tag">Área del curso · Clase 2</div>
+<h1>Mapas de calor de la web</h1>
+<p class="intro">Cinco mapas de la web de Orbe vista desde el móvil, en marzo de 2026. Para verlos, escribid la clave que os da el profesor en el enunciado de la práctica.</p>
+<form class="clave" id="f"><input id="k" type="password" placeholder="Clave" autocomplete="off" aria-label="Clave"><button class="btn primary" type="submit">Ver los mapas</button></form>
+<p class="msg" id="msg"></p>
+<div id="mapas"></div>
+</div>
+<footer><div class="wrap"><b>Escuela Orbe de Negocios</b><br>Av. de la Constitución, Sevilla · ☎ 954 00 00 00 · info@escuelaorbe.es<br>Instagram · LinkedIn · TikTok<div class="nota">Escuela ficticia creada para un ejercicio docente. Nombres, datos y empresas son inventados. El formulario no envía ni guarda nada.</div></div></footer>
+<script>
+const PREG = [
+ ["¿Qué es lo que más se toca después del botón principal? ¿Qué están buscando?", "¿Hay cosas que se tocan y no son enlaces? ¿Qué os dice eso?"],
+ ["¿Cuánta gente ve los testimonios y las preguntas frecuentes?", "Teniendo eso en cuenta, ¿qué enlace o pregunta funciona mejor de lo que parece?"],
+ ["¿Qué partes retienen más a quien llega a ellas? ¿Y cuáles se saltan?", "Cruzadlo con el de desplazamiento: ¿hay algo que retiene mucho pero ve muy poca gente?"],
+ ["¿En qué campo se va más gente? ¿Por qué creéis que es?"],
+ ["¿Qué hace la gente después de pedir información?", "¿Qué le falta a esta página?"]];
+const f = document.getElementById("f"), msg = document.getElementById("msg"), out = document.getElementById("mapas");
+let datos = null;
+f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const clave = document.getElementById("k").value.trim().toLowerCase();
+  if (!clave) return;
+  msg.className = "msg"; msg.textContent = "Abriendo…";
+  try {
+    if (!datos) datos = new Uint8Array(await (await fetch("mapas.bin")).arrayBuffer());
+    const c = crypto.subtle;
+    const base = await c.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveKey"]);
+    const llave = await c.deriveKey({name:"PBKDF2", salt:datos.slice(0,16), iterations:250000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+    const plano = await c.decrypt({name:"AES-GCM", iv:datos.slice(16,28)}, llave, datos.slice(28));
+    const mapas = JSON.parse(new TextDecoder().decode(plano));
+    f.style.display = "none"; msg.textContent = "";
+    out.innerHTML = mapas.map((m, i) => `<div class="mapa"><h2>${m.titulo}</h2><p class="que">${m.que}</p><div class="cols"><img alt="${m.titulo}" src="data:image/jpeg;base64,${m.img}"><div class="preg"><b>Preguntas</b><ol>${PREG[i].map(p => `<li>${p}</li>`).join("")}</ol></div></div></div>`).join("")
+      + `<div class="cierre"><b>Para terminar:</b> ¿esto cuadra con lo que os han contado en las entrevistas? ¿Qué veis aquí que no salió en las entrevistas?</div>`;
+  } catch (err) {
+    msg.className = "msg mal"; msg.textContent = "Esa no es la clave. Revisad el enunciado de la práctica.";
+  }
+});
+</script>
+</body></html>
